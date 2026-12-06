@@ -1,29 +1,33 @@
 <?php
-session_start();
+require_once "koneksi.php";
+require_once "helper.php";
 
 $error = "";
+$namaPemilik = $namaToko = $email = $whatsapp = "";
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
     $namaPemilik = trim($_POST["owner_name"] ?? "");
-    $namaToko = trim($_POST["store_name"] ?? "");
-    $email = trim($_POST["reg_email"] ?? "");
-    $whatsapp = trim($_POST["whatsapp"] ?? "");
-    $password = $_POST["reg_password"] ?? "";
-    $konfirmasi = $_POST["confirm_password"] ?? "";
+    $namaToko    = trim($_POST["store_name"] ?? "");
+    $email       = trim($_POST["reg_email"] ?? "");
+    $whatsapp    = trim($_POST["whatsapp"] ?? "");
+    $password    = $_POST["reg_password"] ?? "";
+    $konfirmasi  = $_POST["confirm_password"] ?? "";
 
-    if (
-        empty($namaPemilik) ||
-        empty($namaToko) ||
-        empty($email) ||
-        empty($whatsapp) ||
-        empty($password) ||
-        empty($konfirmasi)
-    ) {
+    if ($namaPemilik === "" || $namaToko === "" || $email === "" ||
+        $whatsapp === "" || $password === "" || $konfirmasi === "") {
 
         $error = "Semua field wajib diisi!";
 
-    } elseif ($password != $konfirmasi) {
+    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+
+        $error = "Format email tidak valid!";
+
+    } elseif (!preg_match('/^[0-9+]{9,16}$/', $whatsapp)) {
+
+        $error = "Nomor WhatsApp hanya boleh angka (9-16 digit)!";
+
+    } elseif ($password !== $konfirmasi) {
 
         $error = "Password dan konfirmasi password tidak sama!";
 
@@ -33,13 +37,44 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
     } else {
 
-        $_SESSION["nama_pengguna"] = $namaPemilik;
-        $_SESSION["nama_toko"] = $namaToko;
-        $_SESSION["email"] = $email;
-        $_SESSION["whatsapp"] = $whatsapp;
+        // Cek apakah email atau WhatsApp sudah terdaftar
+        
+// Cek apakah email atau WhatsApp sudah terdaftar
+$cek = $pdo->prepare(
+    "SELECT id_user FROM users WHERE email = ? OR whatsapp = ?"
+);
 
-        header("Location: dashboard.php");
-        exit;
+$cek->execute([$email, $whatsapp]);
+
+if ($cek->fetch()) {
+
+    $error = "Email atau nomor WhatsApp sudah terdaftar!";
+
+} else {
+
+    // Enkripsi password
+    $hash = password_hash($password, PASSWORD_DEFAULT);
+
+    // Simpan data pengguna
+    $simpan = $pdo->prepare(
+        "INSERT INTO users
+        (nama_pemilik, nama_toko, email, whatsapp, password, role)
+        VALUES (?, ?, ?, ?, ?, 'pelanggan')"
+    );
+
+    $simpan->execute([
+        $namaPemilik,
+        $namaToko,
+        $email,
+        $whatsapp,
+        $hash
+    ]);
+
+    set_flash("ok", "Registrasi berhasil! Silakan masuk dengan akun Anda.");
+
+    header("Location: login.php");
+    exit;
+}
     }
 }
 ?>
@@ -51,6 +86,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Registrasi - DistribuMart</title>
     <link rel="stylesheet" href="register.css">
+    <style>.pesan-error{background:#fdecea;color:#b3261e;padding:10px 14px;border-radius:8px;margin-bottom:14px;font-weight:600}</style>
 </head>
 
 <body>
@@ -84,7 +120,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         <!-- FORM REGISTER -->
         <form action="register.php" method="POST">
             <?php if (!empty($error)) : ?>
-            <p><?= htmlspecialchars($error) ?></p>
+            <p class="pesan-error"><?= e($error) ?></p>
             <?php endif; ?>
 
             <!-- NAMA PEMILIK & NAMA TOKO -->
@@ -95,6 +131,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                         type="text"
                         id="owner_name"
                         name="owner_name"
+                        value="<?= e($namaPemilik) ?>"
                         class="form-control"
                         placeholder="contoh: Budi Santoso"
                         required
@@ -107,6 +144,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                         type="text"
                         id="store_name"
                         name="store_name"
+                        value="<?= e($namaToko) ?>"
                         class="form-control"
                         placeholder="contoh: Toko Berkah Jaya"
                         required
@@ -122,6 +160,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                         type="email"
                         id="reg_email"
                         name="reg_email"
+                        value="<?= e($email) ?>"
                         class="form-control"
                         placeholder="budi@warungberkah.com"
                         required
@@ -134,6 +173,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                         type="tel"
                         id="whatsapp"
                         name="whatsapp"
+                        value="<?= e($whatsapp) ?>"
                         class="form-control"
                         placeholder="08123456789"
                         required
@@ -177,7 +217,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         <!-- LINK LOGIN -->
         <p class="login-link">
             Sudah punya akun warung?
-            <a href="login.html">Masuk di sini</a>
+            <a href="login.php">Masuk di sini</a>
         </p>
 
     </main>

@@ -1,24 +1,59 @@
 <?php
-session_start();
+require_once "koneksi.php";
+require_once "helper.php";
+
+// Jika sudah login, langsung arahkan sesuai peran
+if (isset($_SESSION["user_id"])) {
+    header("Location: " . ($_SESSION["role"] === "admin" ? "admin/index.php" : "dashboard.php"));
+    exit;
+}
 
 $error = "";
+$flash = ambil_flash();
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
-    $email = trim($_POST["email"] ?? "");
-    $password = trim($_POST["password"] ?? "");
+    $email    = trim($_POST["email"] ?? "");
+    $password = $_POST["password"] ?? "";
 
-    if (empty($email) || empty($password)) {
+    if ($email === "" || $password === "") {
 
         $error = "Email dan password wajib diisi!";
 
     } else {
 
-        // Menyimpan identitas pengguna ke session
-        $_SESSION["nama_pengguna"] = $email;
+        // Login bisa memakai email ATAU nomor handphone
+        $stmt = $pdo->prepare("SELECT * FROM users WHERE email = ? OR whatsapp = ? LIMIT 1");
+        $stmt->execute([$email, $email]);
+        $user = $stmt->fetch();
 
-        header("Location: dashboard.php");
-        exit;
+        
+if ($user && password_verify($password, $user["password"])) {
+
+    // Regenerasi session untuk keamanan
+    session_regenerate_id(true);
+
+    // Simpan data pengguna ke session
+    $_SESSION["user_id"]       = $user["id_user"];
+    $_SESSION["nama_pengguna"] = $user["nama_pemilik"];
+    $_SESSION["nama_toko"]     = $user["nama_toko"];
+    $_SESSION["email"]         = $user["email"];
+    $_SESSION["whatsapp"]      = $user["whatsapp"];
+    $_SESSION["role"]          = $user["role"];
+
+    // Arahkan pengguna berdasarkan role
+    header("Location: " . (
+        $user["role"] === "admin"
+        ? "admin/index.php"
+        : "dashboard.php"
+    ));
+    exit;
+
+} else {
+
+    $error = "Email/No. HP atau password salah!";
+
+}
     }
 }
 ?>
@@ -29,6 +64,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login - DistribuMart</title>
     <link rel="stylesheet" href="login.css">
+    <style>.pesan-error{background:#fdecea;color:#b3261e;padding:10px 14px;border-radius:8px;margin-bottom:14px;font-weight:600}.pesan-ok{background:#e3f5f1;color:#0e8570;padding:10px 14px;border-radius:8px;margin-bottom:14px;font-weight:600}</style>
 </head>
 
 <body>
@@ -61,7 +97,10 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
         <!-- FORM LOGIN -->
         <?php if (!empty($error)) : ?>
-            <p><?= htmlspecialchars($error) ?></p>
+            <p class="pesan-error"><?= e($error) ?></p>
+        <?php endif; ?>
+        <?php if ($flash) : ?>
+            <p class="pesan-ok"><?= e($flash["pesan"]) ?></p>
         <?php endif; ?>
         <form action="login.php" method="POST">
             <!-- EMAIL / NOMOR HANDPHONE -->
@@ -90,13 +129,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 >
             </div>
 
-            <!-- DEMO ACCOUNT -->
-            <div class="demo-box">
-                <strong>Akses Uji Coba Demo:</strong>
-                <br>
-                <small>budi@warungberkah.com / password123</small>
-            </div>
-
             <!-- TOMBOL LOGIN -->
             <button type="submit" class="btn btn-primary login-button">
                 Masuk ke Akun Toko →
@@ -113,4 +145,3 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
 </body>
 </html>
-```

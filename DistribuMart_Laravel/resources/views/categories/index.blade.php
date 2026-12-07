@@ -13,10 +13,16 @@
     </div>
 
     <div class="actions">
-        <a href="{{ route('categories.create') }}" class="btn btn-primary">
-            + Tambah Kategori
-        </a>
-    </div>
+    <a href="{{ route('categories.report') }}"
+       class="btn"
+       target="_blank">
+        Cetak Report PDF
+    </a>
+
+    <a href="{{ route('categories.create') }}" class="btn btn-primary">
+        + Tambah Kategori
+    </a>
+</div>
 </div>
 
 <section class="card">

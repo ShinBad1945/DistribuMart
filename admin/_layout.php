@@ -11,6 +11,7 @@ function admin_awal(string $judul, string $aktif): void
         "UTAMA" => [
             ["dashboard", "Dashboard", "index.php", "M3 3h7v7H3z M14 3h7v7h-7z M14 14h7v7h-7z M3 14h7v7H3z"],
             ["produk", "Katalog Produk", "produk.php", "M21 8l-9-5-9 5v8l9 5 9-5V8z M3 8l9 5 9-5 M12 13v9"],
+            ["kategori", "Kategori Produk", "kategori.php","M4 4h16v16H4z M8 8h8 M8 12h8 M8 16h5"],
             ["pesanan", "Pesanan", null, "M9 3h6v3H9z M7 5H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2 M8 12h8 M8 16h5"],
             ["pelanggan", "Mitra Warung", null, "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M22 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75"],
         ],
